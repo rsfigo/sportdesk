@@ -1,4 +1,4 @@
-# Legt Verknuepfungen "SportDesk Studio" im Startmenue und auf dem Desktop an.
+﻿# Legt Verknuepfungen "SportDesk Studio" im Startmenue und auf dem Desktop an.
 #   Rechtsklick > "Mit PowerShell ausfuehren"   (oder: powershell -ExecutionPolicy Bypass -File install_windows.ps1)
 #   Entfernen: powershell -ExecutionPolicy Bypass -File install_windows.ps1 -Remove
 param([switch]$Remove)

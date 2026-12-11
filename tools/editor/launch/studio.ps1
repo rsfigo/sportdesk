@@ -1,13 +1,15 @@
-# SportDesk Studio (Windows) - startet den Editor in einem eigenen Fenster.
+﻿# SportDesk Studio (Windows) - startet den Editor in einem eigenen Fenster.
 # Prueft, ob SportDesk Link laeuft, und oeffnet http://127.0.0.1:47812/editor/ mit Edge (oder Chrome) im App-Modus.
 $ErrorActionPreference = "SilentlyContinue"
 $url = "http://127.0.0.1:47812/editor/"
 function Test-Link { try { (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { $false } }
 
 if (-not (Test-Link)) {
-  # SportDesk Link starten, falls ein Startskript da ist (tools\pclink\start_win.cmd)
+  # SportDesk Link starten: ueber den Autostart-Eintrag (autostart_win.ps1), sonst das Startskript im Projekt
+  $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "SportDesk Link.lnk"
   $start = Join-Path $PSScriptRoot "..\..\pclink\start_win.cmd"
-  if (Test-Path $start) { Start-Process -FilePath $start -WindowStyle Hidden }
+  if (Test-Path $lnk) { Start-Process -FilePath $lnk }
+  elseif (Test-Path $start) { Start-Process -FilePath $start -WindowStyle Hidden }
   for ($i = 0; $i -lt 20 -and -not (Test-Link); $i++) { Start-Sleep -Milliseconds 500 }
 }
 if (-not (Test-Link)) {

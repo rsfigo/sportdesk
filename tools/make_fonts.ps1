@@ -1,4 +1,4 @@
-# Erzeugt die LVGL-Schriften (Montserrat + FontAwesome-Icons) nach src/fonts/
+﻿# Erzeugt die LVGL-Schriften (Montserrat + FontAwesome-Icons) nach src/fonts/
 # Aufruf:  powershell -File tools\make_fonts.ps1     (benoetigt Node.js)
 
 $root  = Split-Path $PSScriptRoot -Parent

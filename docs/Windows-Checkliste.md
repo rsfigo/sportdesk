@@ -1,72 +1,78 @@
 # Zurück am Windows-PC – Checkliste
 
-Alles wurde unterwegs auf dem Mac gebaut. Diese Punkte gehen nur zuhause.
+Alles wurde unterwegs auf dem Mac gebaut. Die Einrichtung unter Windows erledigt ein einziges Skript. Danach läuft alles von selbst, wie am Mac.
 
-## 1. Einmalig einrichten
+## 1. Neuesten Stand holen
 
-```bat
-setx PLATFORMIO_CORE_DIR C:\pio
-```
-
-Danach ein neues Terminal öffnen. `platformio.ini` enthält keine Windows-Pfade und keinen COM-Port mehr. Der Port wird automatisch gefunden.
-
-## 2. Begleitprogramm aktualisieren
+**Ist `Desktop\screen` schon eine Git-Kopie** (es gibt einen Ordner `.git` darin)?
 
 ```bat
-cd %USERPROFILE%\Desktop\screen\tools\pclink
-pip install -r requirements-win.txt
+cd %USERPROFILE%\Desktop\screen
+git pull
 ```
 
-Neu darin sind die `winrt-Windows.UI.Notifications…`-Pakete für Discord. Danach pclink neu starten (`python pclink.py`). Einen Autostart für Windows gibt es noch nicht; das wäre ein kleiner nächster Schritt.
+**Sonst** den alten Ordner umbenennen (z. B. in `screen-alt`) und neu holen:
+
+```bat
+cd %USERPROFILE%\Desktop
+git clone https://github.com/rsfigo/sportdesk.git screen
+```
+
+Kein Git installiert? `winget install Git.Git`, danach ein neues Terminal öffnen.
+
+Deine Einstellungen gehen dabei nicht verloren. Shortcuts, Editor-Seiten und Claude-Zähler liegen in `%USERPROFILE%\.sportdesk`, nicht im Projektordner.
+
+## 2. Einrichten – Doppelklick
+
+**`Windows-Einrichtung.cmd`** im Projektordner doppelklicken. Das Skript erledigt alles in einem Durchgang, ohne Adminrechte, und darf beliebig oft laufen, z. B. nach jedem `git pull`:
+
+1. Prüft Python (3.10 oder neuer). Fehlt es, bietet es die Installation per winget an. Danach das Skript noch einmal starten.
+2. Installiert die Pakete für pclink.
+3. Setzt `PLATFORMIO_CORE_DIR=C:\pio`. Das ist nötig wegen der 260-Zeichen-Grenze für Pfade.
+4. Kopiert pclink nach `%LOCALAPPDATA%\SportDesk\pclink`, richtet den **Autostart** ein und startet ihn sofort. Ein älterer, von Hand gestarteter pclink wird dabei beendet.
+5. Legt **SportDesk Studio** im Startmenü und auf dem Desktop an.
+6. Trägt bei Claude Code die Status-Hooks und die Statuszeile ein.
+
+Am Ende steht „Fertig“ oder eine Liste der Schritte mit Problemen.
+
+**Genehmigungen am Display** (Erlauben/Ablehnen) schaltest du bewusst selbst ein, weil sie Claudes Sicherheitseinstellungen betreffen. Den Befehl dafür zeigt das Skript am Ende an.
 
 ## 3. Firmware flashen
+
+Den Mac-Stand hat das Display schon. Nur nötig, wenn du am Windows-PC etwas an der Firmware änderst. Vorher **ein neues Terminal öffnen**, wegen Schritt 3.
 
 ```bat
 cd %USERPROFILE%\Desktop\screen
 pio run -t upload
 ```
 
-Die Plattform ist auf Arduino-Core 3.3.13 festgelegt. Der erste Build lädt sie herunter (dauert einige Minuten). pclink gibt den Port beim Flashen von selbst frei.
+Der erste Build lädt die Plattform herunter und dauert einige Minuten. pclink gibt den Port beim Flashen von selbst frei.
 
-## 4. Testen (mit WLAN)
+## 4. Kurz testen (5 Minuten)
 
-- [ ] Fussball: Stern antippen heftet ein; Zeile antippen öffnet die Match-Ansicht.
-- [ ] Match-Ansicht: Spielstand, Statistik (Ballbesitz, Schüsse, Ecken …) und Ereignisse. Bei einem Live-Spiel aktualisiert sie sich alle 30 s.
-- [ ] Fussball-Benachrichtigungen: ein laufendes Spiel mit Stern markieren und auf Tor, Karte, Halbzeit und Ende warten. Antippen der Meldung öffnet das Spiel.
-- [ ] Ohne echtes Spiel: im Seriellen Monitor `fbdemo` eingeben (pclink vorher beenden). Das spielt ein simuliertes Spiel in etwa 25 s durch.
-- [ ] Discord: Nachricht von einem zweiten Gerät schicken, während Discord **nicht** im Vordergrund ist. Steht im pclink-Log „Discord aus: …“, nennt die Meldung den Grund, zum Beispiel einen fehlenden Benachrichtigungszugriff unter Einstellungen → Datenschutz und Sicherheit → Benachrichtigungen.
-- [ ] Musik und PC-Dashboard unter Windows kurz ansehen (GPU-Temperatur, CPU-Temperatur mit LibreHardwareMonitor).
+Display per USB anstecken.
 
-## 4b. Neu aus Phase 2 (alles auf dem Mac gebaut, unter Windows ungetestet)
+- [ ] **Verbindung:** nach ein paar Sekunden erscheinen die Tabs PC, Claude und Shortcuts.
+- [ ] **Autostart:** PC neu starten oder ab- und wieder anmelden. Das Display verbindet sich ohne dein Zutun.
+- [ ] **PC-Tab:** CPU, RAM, GPU und Netzwerk bewegen sich.
+- [ ] **Musik:** Spotify starten; Titel und Cover erscheinen, Weiter/Pause am Display funktionieren.
+- [ ] **Claude-Limits:** etwas in Claude schreiben (App oder Terminal). Spätestens nach etwa 10 Minuten zeigt das Display 5 h und Woche mit Prozent und Balken, ohne dass ein Terminal offen sein muss.
+- [ ] **„Claude öffnen“:** ein anderes Programm in den Vordergrund holen, warten, bis eine längere Claude-Antwort fertig ist, dann am Display „Claude öffnen“ tippen. Das Claude-Fenster kommt nach vorn.
+- [ ] **Editor:** SportDesk Studio vom Desktop starten. Eine Seite ändern, in „Profile“ für „Windows“ auswählen, dann aktualisiert sich das Display nach ein paar Sekunden.
+- [ ] **Abgleich mit dem Mac:** Seiten, die du am Mac gebaut hast, tauchen in der Bibliothek auf, sobald das Display angesteckt ist.
+- [ ] **Shortcuts:** am Display „Am PC bearbeiten“, dann je einen Shortcut probieren (Programm starten, Tastenkürzel, Lauter/Leiser).
+- [ ] **Discord** (optional): Nachricht von einem zweiten Gerät schicken, während Discord nicht im Vordergrund ist.
 
-- [ ] `pip install -r requirements-win.txt` erneut ausführen (neu: `pycaw` für Mikrofon stumm).
-- [ ] Musik: Mehrmals schnell Weiter, Zurück und Play/Pause drücken. Im pclink-Log steht pro Befehl „Neuer Zustand … s nach dem Befehl“ und „Cover für … nach … s“.
-- [ ] Shortcuts: Am Display „Am PC bearbeiten“ antippen, dann öffnet sich die Shortcut-App im Browser. Teste je einen Shortcut: Programm starten (aus der Liste), in den Vordergrund holen, Tastenkombination (z. B. ctrl+shift+esc), Lauter/Leiser, Mikrofon, Sperren.
-- [ ] Display ohne PC (nur Netzteil): nur Fussball, und MotoGP erst ab etwa 26.2.2027. PC anstecken: PC, Claude und Shortcuts erscheinen.
+## Wenn etwas nicht geht
 
-## 5. Claude (selbst ausführen)
-
-Die Status-Hooks sind auf dem Mac eingetragen. Unter Windows einmal:
-
-```bat
-python tools\pclink\claude_setup.py
-```
-
-Genehmigungen auf dem Display einschalten. Das betrifft Claudes Sicherheitseinstellungen, deshalb führst du das selbst aus (Mac und Windows je einmal):
-
-```bat
-python tools\pclink\claude_setup.py --approvals
-```
-
-5-h- und Wochen-Limit auf dem Display (aus der offiziellen Statuszeile von Claude Code; eine eigene Statuszeile bleibt erhalten):
-
-```bat
-python tools\pclink\claude_setup.py --statusline
-```
-
-Rückgängig machen: `python tools\pclink\claude_setup.py --remove`. Vor jeder Änderung wird `settings.json` nach `settings.json.bak-sportdesk` gesichert.
+- **Log:** `%LOCALAPPDATA%\SportDesk\pclink\pclink.log`. Die letzten Zeilen nennen meist den Grund.
+- **Läuft pclink?** `powershell -ExecutionPolicy Bypass -File tools\pclink\autostart_win.ps1 status`
+- **Pakete schlagen fehl:** Bei sehr neuem Python (3.14) fehlen manchen Windows-Paketen eventuell noch fertige Builds. Dann Python 3.12 installieren (`winget install Python.Python.3.12`) und die Einrichtung erneut starten.
+- **Limits kommen nicht:** Im Log steht „Limits: …“ mit dem Grund. Bei „claude-Kommandozeile nicht gefunden“ fehlt Claude Code als Kommandozeile; ohne sie kommen die Limits nur über die Statuszeile, wenn Claude im Terminal läuft. Abschalten lässt sich die eigene Abfrage mit einer leeren Datei `%USERPROFILE%\.sportdesk\limits_off`.
+- **Kurz aufblitzende Konsolenfenster** bei jeder Claude-Aktion: Dann bitte melden, das liesse sich umstellen.
+- **Autostart entfernen:** `powershell -ExecutionPolicy Bypass -File tools\pclink\autostart_win.ps1 remove`
 
 ## Mac (unterwegs)
 
-- pclink läuft per Autostart aus `~/Library/Application Support/SportDesk/pclink`. Nach Änderungen an `tools/pclink` den Autostart neu installieren: `tools/pclink/autostart_mac.sh install`.
+- pclink läuft per Autostart aus `~/Library/Application Support/SportDesk/pclink`. Nach Änderungen an `tools/pclink`: `tools/pclink/autostart_mac.sh install`.
 - Flashen geht auch, während pclink läuft.

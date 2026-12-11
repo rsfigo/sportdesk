@@ -540,9 +540,12 @@ def _win_focus(app):
             return True
         buf = ctypes.create_unicode_buffer(256)
         user32.GetWindowTextW(hwnd, buf, 256)
-        if proc_name(hwnd) == want or want in buf.value.lower():
-            found.append(hwnd)
+        # Programmname zaehlt vor dem Fenstertitel (sonst gewinnt z. B. ein Browser-Tab "Claude")
+        if proc_name(hwnd) == want:
+            found.insert(0, hwnd)
             return False
+        if want in buf.value.lower():
+            found.append(hwnd)
         return True
 
     user32.EnumWindows(cb, 0)

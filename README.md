@@ -82,18 +82,12 @@ pclink verbindet PC und Display über USB. Es liefert PC-Werte, Musik, Claude-Da
 tools/pclink/autostart_mac.sh install
 ```
 
-**Windows**
-
-```bat
-cd tools\pclink
-pip install -r requirements-win.txt
-start_win.cmd
-```
+**Windows:** Doppelklick auf **`Windows-Einrichtung.cmd`**. Das richtet Python-Pakete, Autostart, SportDesk Studio und Claude Code in einem Durchgang ein. Details: [docs/Windows-Checkliste.md](docs/Windows-Checkliste.md).
 
 ### 4. Editor öffnen
 
 - **Mac:** `tools/editor/launch/make_mac_app.sh` baut **SportDesk Studio.app** in `~/Applications`.
-- **Windows:** `tools\editor\launch\install_windows.ps1` legt eine Verknüpfung im Startmenü und auf dem Desktop an.
+- **Windows:** legt die Einrichtung schon an (Startmenü und Desktop).
 - **Oder im Browser:** <http://127.0.0.1:47812/editor/>
 
 ### Optional: Claude Code
