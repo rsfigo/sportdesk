@@ -79,6 +79,7 @@ class Session:
         self.agents = {}          # tool_use_id -> [Beschreibung, "run"/"done", Zeit]
         self.run_since = 0.0      # Beginn der aktuellen Arbeitsphase
         self.tokens_day = 0
+        self.app = {}             # Programm der Sitzung (aus dem Hook): Bundle-ID, TERM_PROGRAM, ...
 
 
 class Claude:
@@ -147,6 +148,8 @@ class Claude:
         s.hooked = True
         if ev.get("cwd"):
             s.cwd = ev["cwd"]
+        if isinstance(ev.get("app"), dict):
+            s.app = {str(k): str(v)[:80] for k, v in ev["app"].items()}
         now = time.time()
         tool = ev.get("tool_name", "")
         tinp = ev.get("tool_input") or {}

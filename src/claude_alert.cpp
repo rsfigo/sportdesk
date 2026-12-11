@@ -13,6 +13,7 @@ static lv_obj_t *back = nullptr;   // ganzer Bildschirm: abgedunkelt, farbiger R
 static ClAlertKind shownKind;
 static uint32_t shownAt = 0, until = 0;
 static uint32_t waitGoneSince = 0;
+static String shownKey;
 
 static const uint32_t DONE_MS = 45000, ERR_MS = 60000, WAIT_MAX_MS = 15 * 60000;
 
@@ -39,8 +40,9 @@ static lv_obj_t *button(lv_obj_t *parent, const char *text, lv_color_t bg, lv_co
   return b;
 }
 
-void clalert_show(ClAlertKind kind, const String &title, const String &text, const String &sub) {
+void clalert_show(ClAlertKind kind, const String &title, const String &text, const String &sub, const String &key) {
   closeAlert();
+  shownKey = key;
   shownKind = kind;
   shownAt = millis();
   waitGoneSince = 0;
@@ -116,7 +118,10 @@ void clalert_show(ClAlertKind kind, const String &title, const String &text, con
 
   lv_obj_t *open = button(c, "Claude öffnen", col, lv_color_black(), 200);
   lv_obj_align(open, LV_ALIGN_BOTTOM_LEFT, 0, 0);
-  lv_obj_add_event_cb(open, [](lv_event_t *) { closeAlert(); ui_show_mode(MODE_CLAUDE); }, LV_EVENT_CLICKED, nullptr);
+  lv_obj_add_event_cb(open, [](lv_event_t *) {
+    ui_open_claude(shownKey);   // am PC: Fenster der Sitzung nach vorn; am Display: Claude-Tab
+    closeAlert();
+  }, LV_EVENT_CLICKED, nullptr);
   lv_obj_t *ok = button(c, "OK", COL_PANEL3, COL_TEXT, 130);
   lv_obj_align(ok, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
   lv_obj_add_event_cb(ok, [](lv_event_t *) { closeAlert(); }, LV_EVENT_CLICKED, nullptr);

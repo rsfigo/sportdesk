@@ -18,6 +18,7 @@
 #include "claude_alert.h"
 #include "perm_ui.h"
 #include "football_notify.h"
+#include <ArduinoJson.h>
 #include "keys_ui.h"
 #include "home_ui.h"
 #include <vector>
@@ -497,7 +498,17 @@ void ui_init() {
   lv_screen_load(scr_main);
   notify_begin();
   perm_begin();
-  notify_set_claude_action([](const String &) { ui_show_mode(MODE_CLAUDE); });   // Claude-Meldung antippen -> Claude-Tab
+  notify_set_claude_action(ui_open_claude);   // Claude-Meldung antippen -> PC-Fenster + Claude-Tab
+}
+
+void ui_open_claude(const String &key) {
+  JsonDocument d;
+  d["t"] = "claude_open";
+  d["key"] = key;
+  String s;
+  serializeJson(d, s);
+  pclink_send_json(s);
+  ui_show_mode(MODE_CLAUDE);
 }
 
 void ui_show_mode(int mode) {

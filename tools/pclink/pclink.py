@@ -28,6 +28,7 @@ from media import Media        # noqa: E402
 from system import System      # noqa: E402
 from claude import Claude      # noqa: E402
 import claude_limits_fetch     # noqa: E402
+import shortcuts               # noqa: E402
 from shortcuts import Shortcuts, ShortcutError  # noqa: E402
 from shortcuts_web import ShortcutApp, URL as SHORTCUT_URL  # noqa: E402
 from textutil import display_text, rgb565_chunks  # noqa: E402
@@ -150,10 +151,45 @@ class App:
                     break
         elif t in ("sc_run", "sc_move", "sc_del", "sc_cfg"):
             asyncio.ensure_future(self._shortcut(t, msg))
+        elif t == "claude_open":
+            asyncio.ensure_future(self._open_claude(str(msg.get("key") or "")))
         elif t == "cmd":
             a = msg.get("a")
             log.info("Befehl vom Display: %s", a)
             asyncio.ensure_future(self._command(a))
+
+    async def _open_claude(self, key):
+        """'Claude öffnen' am Display: das Programm, in dem die Sitzung laeuft, nach vorn holen."""
+        s = self.claude.sessions.get(key[3:]) if key.startswith("cl-") else None
+        app = s.app if s else {}
+        desktop = app.get("CLAUDE_CODE_ENTRYPOINT") == "claude-desktop" or not app
+        try:
+            if sys.platform == "darwin":
+                # Bundle-ID des startenden Programms (Claude, Terminal, iTerm, VS Code ...); ohne Angabe: Claude-App
+                bundle = app.get("__CFBundleIdentifier") or "com.anthropic.claudefordesktop"
+                if not all(c.isalnum() or c in ".-_" for c in bundle):
+                    return
+                r = await asyncio.create_subprocess_exec("open", "-b", bundle)
+                await r.wait()
+                log.info("Claude öffnen: %s", bundle)
+            elif sys.platform == "win32":
+                if desktop:
+                    names = ["claude"]
+                elif app.get("TERM_PROGRAM") == "vscode":
+                    names = ["code"]
+                elif app.get("wt"):
+                    names = ["windowsterminal"]
+                else:
+                    names = ["powershell", "pwsh", "cmd"]
+                for n in names + ["claude"]:
+                    try:
+                        await shortcuts.focus_app(n)
+                        log.info("Claude öffnen: %s", n)
+                        return
+                    except shortcuts.ShortcutError:
+                        continue
+        except Exception:
+            log.exception("Claude öffnen")
 
     def send_shortcuts(self):
         if self.link and self.link.connected:

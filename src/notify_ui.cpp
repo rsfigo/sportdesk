@@ -240,11 +240,11 @@ static void onNtf(JsonObjectConst m) {
   bool clWait = !strcmp(k, "claude-wait"), clDone = !strcmp(k, "claude"), clErr = !strcmp(k, "claude-err");
   if (clWait && perm_showing()) return;
   if (clWait || clDone || clErr) {
-    clalert_show(clWait ? CLA_WAIT : clErr ? CLA_ERR : CLA_DONE, n.title, n.text, n.sub);
+    clalert_show(clWait ? CLA_WAIT : clErr ? CLA_ERR : CLA_DONE, n.title, n.text, n.sub, n.key);
     return;
   }
   const char *act = m["act"] | "";
-  if (!strcmp(act, "claude")) n.onTap = actClaude;
+  if (!strcmp(act, "claude")) { n.onTap = actClaude; n.arg = n.key; }
   notify_push(n);
 }
 

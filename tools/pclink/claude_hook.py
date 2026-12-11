@@ -11,6 +11,7 @@ laeuft nicht -> keine Ausgabe, Claude Code fragt ganz normal am PC.
 Laeuft SportDesk Link nicht, passiert einfach nichts. Nur Standardbibliothek (auch Python 3.8+).
 """
 import json
+import os
 import socket
 import sys
 
@@ -32,6 +33,14 @@ def main():
     try:
         ev = json.load(sys.stdin)
         out = {k: ev[k] for k in KEEP if k in ev}
+        # In welchem Programm laeuft diese Sitzung (Desktop-App, Terminal, VS Code ...)? Damit holt
+        # "Claude öffnen" am Display genau dieses Fenster nach vorn. Nur Programmnamen, keine Inhalte.
+        app = {k: os.environ[k][:80] for k in ("__CFBundleIdentifier", "TERM_PROGRAM", "CLAUDE_CODE_ENTRYPOINT")
+               if os.environ.get(k)}
+        if os.environ.get("WT_SESSION"):
+            app["wt"] = "1"
+        if app:
+            out["app"] = app
         wait = wait_arg() if ev.get("hook_event_name") == "PermissionRequest" else 0
         ti = ev.get("tool_input")
         if isinstance(ti, dict):   # nur kurze Felder fuer die Anzeige, keine Dateiinhalte
