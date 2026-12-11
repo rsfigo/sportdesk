@@ -144,9 +144,11 @@ class EditorWeb:
             await send(404, {"error": "Bild fehlt"})
             return True
         if p == "shot":
-            if "home=1" in hdr.get(":query", ""):
-                await self.sync.show_tab("home")     # zum Vergleich die bearbeitete Seite zeigen
-                await asyncio.sleep(0.8)
+            q = dict(x.split("=", 1) for x in hdr.get(":query", "").split("&") if "=" in x)
+            tab = "home" if q.get("home") == "1" else q.get("tab", "")
+            if tab in TABS:
+                await self.sync.show_tab(tab)        # z.B. zum Vergleich die bearbeitete Seite zeigen
+                await asyncio.sleep(1.2)
             r = await self.sync.screenshot()
             if not r:
                 await send(404, {"error": "Display nicht verbunden oder antwortet nicht"})

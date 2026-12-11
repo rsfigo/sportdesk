@@ -427,7 +427,7 @@ def template_layouts(by):
             W("time.clock", 16, 18, 300, 110, "hm", {"size": 84, "align": "left", "weight": "Bold"}, anim=fade),
             W("time.date", 20, 126, 300, 34, "long", {"size": 20, "align": "left", "color": "@dim", "weight": "Medium"},
               anim={**fade, "delay": 120}),
-            W("claude.today", 312, 40, 152, 110, "labeled", {"size": 26, "bg": "@panel", "radius": 16},
+            W("claude.today", 296, 40, 176, 110, "labeled", {"size": 22, "bg": "@panel", "radius": 16},
               {"caption": "Tokens heute"}, {**fade, "delay": 200, "number": "smooth"}),
         ]),
         L("PC-Monitor", "T_nacht", [
