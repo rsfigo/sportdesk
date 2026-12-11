@@ -48,6 +48,9 @@ class Link:
         self.wlock = threading.Lock()
         self.devlog = None
         self.running = True
+        self.last_rx = 0.0                # letzte Daten vom Geraet (monotonic)
+        self.partial = False              # letzter Schreibversuch evtl. nur halb angekommen
+        self.timeout_logged = 0.0
         threading.Thread(target=self._reader, name="serial", daemon=True).start()
 
     @property
@@ -76,8 +79,24 @@ class Link:
             return False
         try:
             with self.wlock:
+                if self.partial:          # halbe Zeile vom Zeitlimit abschliessen: das Geraet verwirft sie
+                    data = b"\n" + data
                 ser.write(data)
+                self.partial = False
             return True
+        except serial.SerialTimeoutException:
+            # Geraet nimmt gerade nichts an (z. B. kurz beschaeftigt). Nicht trennen: Schliessen und neu Oeffnen
+            # des Ports kann den ESP32-S3 am Mac neu starten. Nachricht verwerfen, die naechste kommt bald.
+            # Erst wenn auch nichts mehr vom Geraet kommt, ist es wirklich weg.
+            self.partial = True
+            now = time.monotonic()
+            if now - self.last_rx > 20:
+                log.warning("Geraet antwortet seit %.0f s nicht - trenne", now - self.last_rx)
+                self._close()
+            elif now - self.timeout_logged > 60:
+                self.timeout_logged = now
+                log.info("Geraet nimmt kurz nichts an - Nachricht verworfen, Verbindung bleibt")
+            return False
         except (serial.SerialException, OSError) as e:
             log.warning("Schreiben fehlgeschlagen: %s", e)
             self._close()
@@ -107,6 +126,8 @@ class Link:
             return False
         self.ser = s
         self.ready = False
+        self.partial = False
+        self.last_rx = time.monotonic()
         log.info("Verbunden mit %s - warte auf Lebenszeichen der Firmware", port)
         return True
 
@@ -154,6 +175,7 @@ class Link:
                 continue
             if not chunk:
                 continue
+            self.last_rx = time.monotonic()
             buf += chunk
             while b"\n" in buf:
                 raw, buf = buf.split(b"\n", 1)

@@ -187,6 +187,7 @@ static void build_main() {
   lv_obj_add_event_cb(lbl_wifi, [](lv_event_t *) {
     if (net_state() == NET_ONLINE) return;
     portal_by_user = true;
+    net_start_portal();   // Hotspot nur auf Wunsch (laeuft nicht mehr von selbst im Hintergrund)
     lv_screen_load(scr_portal);
   }, LV_EVENT_CLICKED, NULL);
   lbl_clock = make_label(top, F18, COL_TEXT, "--:--");
@@ -343,6 +344,7 @@ static void build_portal() {
   // Zurueck - nur wenn schon ein WLAN gespeichert ist (sonst gibt es ohne Einrichtung nichts zu tun)
   portal_back = make_button(scr_portal, LV_SYMBOL_LEFT "  Zurück", COL_PANEL2, [](lv_event_t *) {
     portal_by_user = false;
+    net_stop_portal();    // Hotspot aus, wieder mit dem gespeicherten WLAN versuchen
     lv_screen_load(scr_main);
   });
   lv_obj_set_size(portal_back, 110, 34);
@@ -534,8 +536,7 @@ void ui_update() {
   if (act == scr_portal) {
     if (saved) lv_obj_remove_flag(portal_back, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(portal_back, LV_OBJ_FLAG_HIDDEN);
-    set_text(portal_status, ns == NET_PORTAL ? String("") :
-             "Hotspot kurz aus – neuer Versuch mit „" + net_saved_ssid() + "“ …");
+    set_text(portal_status, ns == NET_PORTAL ? String("") : String("Hotspot startet …"));
   }
 
   // Uhr & Datum
@@ -634,11 +635,14 @@ void ui_update() {
              "Einstellungen im Browser:  http://" HOSTNAME ".local\n" +
              "oder  http://" + net_ip();
     } else {
-      info = ns == NET_OFFLINE    ? "WLAN-Verbindung getrennt – verbinde neu …"
-             : ns == NET_PORTAL && net_wifi_saved()
-                 ? "WLAN „" + net_saved_ssid() + "“ nicht erreichbar – neuer Versuch alle 1,5 min.\n"
-                   "Hotspot „" AP_NAME "“ ist an (WLAN-Symbol oben antippen)"
-                 : "Verbinde mit WLAN …";
+      uint32_t retry = net_retry_in();
+      info = ns == NET_OFFLINE && retry
+                 ? "WLAN „" + net_saved_ssid() + "“ nicht erreichbar – neuer Versuch in " +
+                       String((retry + 59) / 60) + " min.\n"
+                       "Anderes WLAN einrichten: WLAN-Symbol oben antippen"
+             : ns == NET_OFFLINE ? String("WLAN-Verbindung getrennt – verbinde neu …")
+             : ns == NET_PORTAL  ? String("Hotspot „" AP_NAME "“ ist an – damit verbinden und WLAN wählen")
+                                 : String("Verbinde mit WLAN …");
     }
     info += "\nZeitzone: " + cfg.tzName;
     set_text(lbl_info, info);

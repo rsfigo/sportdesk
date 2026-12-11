@@ -1,4 +1,5 @@
 #include "pclink.h"
+extern const char *reset_reason_de();
 #include "claude_alert.h"
 #include <sys/time.h>
 #include <WiFi.h>
@@ -184,7 +185,9 @@ static void dispatch(char *json) {
   if (!wasConnected) {
     ver++;
     Serial.println("PC verbunden");
-    pclink_send_json("{\"t\":\"hello\",\"fw\":\"" __DATE__ " " __TIME__ "\"}");
+    // mit Grund des letzten Neustarts und Laufzeit: pclink schreibt beides ins Log (Fehlersuche bei Neustarts)
+    pclink_send_json(String("{\"t\":\"hello\",\"fw\":\"" __DATE__ " " __TIME__ "\",\"rr\":\"") +
+                     reset_reason_de() + "\",\"up\":" + String(millis() / 1000) + "}");
   }
   if (!strcmp(t, "media")) onMedia(m);
   else if (!strcmp(t, "sys")) onSys(m);

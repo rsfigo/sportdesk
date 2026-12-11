@@ -131,7 +131,8 @@ class App:
             self.dsync.on_message(msg)
             return
         if t == "hello":
-            log.info("Geraet meldet sich (Firmware %s)", msg.get("fw"))
+            log.info("Geraet meldet sich (Firmware %s, letzter Neustart: %s, laeuft seit %s s)",
+                     msg.get("fw"), msg.get("rr", "?"), msg.get("up", "?"))
             self._device_reset()
         elif t == "perm_ans":
             # Antwort auf eine Genehmigungsanfrage - kommt nur ueber USB vom Display

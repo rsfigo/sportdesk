@@ -18,6 +18,11 @@ static volatile uint32_t lastAssoc = 0;   // letzte erfolgreiche Anmeldung am Ro
 static WebServer server(80);
 static NetState state = NET_CONNECTING;
 static uint32_t connectStart = 0;
+// Gespeichertes WLAN nicht erreichbar: warten mit wachsender Pause (1, 2, 4, 8, 10 min), ohne Hotspot und
+// ohne Neustart. Der Funk ruht in der Pause (kein Auto-Reconnect, der alle 5 s alle Kanaele absucht).
+static bool searching = false;
+static uint32_t nextTry = 0, retryDelay = 0;
+static const uint32_t RETRY_MIN_MS = 60000, RETRY_MAX_MS = 10UL * 60 * 1000;
 static bool servicesStarted = false;
 
 NetState net_state() { return state; }
@@ -142,7 +147,36 @@ static void startServices() {
   Serial.printf("Online: %s  IP %s  -> http://%s.local\n", net_ssid().c_str(), net_ip().c_str(), HOSTNAME);
 }
 
+static void wifiTune();
+static inline void wifiTuneFwd() { wifiTune(); }
 static uint32_t portalRetry = 0;
+
+uint32_t net_retry_in() {
+  if (state != NET_OFFLINE || !searching) return 0;
+  int32_t left = (int32_t)(nextTry - millis());
+  return left > 0 ? (uint32_t)left / 1000 : 0;
+}
+
+// Verbindungsversuch gescheitert: Funk ruhen lassen, spaeter erneut
+static void backoff(const char *why) {
+  retryDelay = retryDelay ? min(retryDelay * 2, RETRY_MAX_MS) : RETRY_MIN_MS;
+  nextTry = millis() + retryDelay;
+  searching = true;
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect();
+  state = NET_OFFLINE;
+  Serial.printf("WLAN \"%s\" %s - neuer Versuch in %lu min\n", wm.getWiFiSSID(true).c_str(), why,
+                (unsigned long)(retryDelay / 60000));
+}
+
+static void tryConnect() {
+  WiFi.mode(WIFI_STA);
+  wifiTuneFwd();
+  WiFi.setAutoReconnect(true);
+  WiFi.begin();
+  connectStart = millis();
+  state = NET_CONNECTING;
+}
 
 static void startPortal() {
   Serial.println("Starte WLAN-Einrichtung (Hotspot " AP_NAME ")");
@@ -179,6 +213,24 @@ static const char *discReasonDe(uint8_t r) {
   }
 }
 
+void net_start_portal() {
+  if (state == NET_PORTAL) return;
+  searching = false;
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect();
+  delay(100);
+  startPortal();
+}
+
+void net_stop_portal() {
+  if (state != NET_PORTAL || !wm.getWiFiIsSaved()) return;
+  wm.stopConfigPortal();
+  WiFi.softAPdisconnect(true);
+  if (esp_task_wdt_status(NULL) != ESP_OK) esp_task_wdt_add(NULL);
+  retryDelay = 0;
+  tryConnect();
+}
+
 void net_begin() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(HOSTNAME);
@@ -212,10 +264,13 @@ void net_loop() {
   switch (state) {
     case NET_CONNECTING:
       if (WiFi.status() == WL_CONNECTED) {
+        searching = false;
+        retryDelay = 0;
         state = NET_ONLINE;
         startServices();
       } else if (millis() - connectStart > 45000) {
-        startPortal();
+        if (wm.getWiFiIsSaved()) backoff("nicht erreichbar");
+        else startPortal();
       }
       break;
     case NET_PORTAL:
@@ -231,12 +286,8 @@ void net_loop() {
         Serial.printf("WLAN: neuer Versuch mit \"%s\" (Hotspot kurz aus)\n", wm.getWiFiSSID(true).c_str());
         wm.stopConfigPortal();
         WiFi.softAPdisconnect(true);
-        WiFi.mode(WIFI_STA);
-        wifiTune();
-        WiFi.begin();
         if (esp_task_wdt_status(NULL) != ESP_OK) esp_task_wdt_add(NULL);
-        connectStart = millis();
-        state = NET_CONNECTING;
+        tryConnect();
       }
       break;
     case NET_ONLINE:
@@ -249,12 +300,20 @@ void net_loop() {
       break;
     case NET_OFFLINE:
       if (WiFi.status() == WL_CONNECTED) {
+        searching = false;
+        retryDelay = 0;
+        WiFi.setAutoReconnect(true);
         state = NET_ONLINE;
+        if (!servicesStarted) startServices();
         Serial.println("WLAN wieder verbunden");
+      } else if (searching) {
+        if ((int32_t)(millis() - nextTry) >= 0) {
+          Serial.printf("WLAN: neuer Versuch mit \"%s\"\n", wm.getWiFiSSID(true).c_str());
+          tryConnect();
+        }
       } else if (millis() - offlineSince > 15UL * 60 * 1000) {
-        Serial.println("Seit 15 min offline - Neustart");
-        delay(200);
-        ESP.restart();
+        // frueher: Neustart. Jetzt ohne Neustart in die ruhigen Versuche mit Pause wechseln
+        backoff("seit 15 min weg");
       } else if (millis() - lastReconnect > 60000 && millis() - lastAssoc > 60000) {   // Auto-Reconnect haengt manchmal: selbst anstossen (nicht waehrend er noch auf die IP wartet)
         lastReconnect = millis();
         Serial.println("WLAN: neuer Verbindungsversuch");
