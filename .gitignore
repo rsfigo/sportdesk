@@ -1,0 +1,12 @@
+# Build
+.pio/
+tools/editor/preview/build/
+__pycache__/
+*.pyc
+# Logs (enthalten PC-Namen, Sitzungs-IDs)
+*.log
+# Original-Firmware des Herstellers
+backup/
+# System
+.DS_Store
+.vscode/

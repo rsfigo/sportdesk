@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SportDesk Studio</title>
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="favicon.png">
+</head>
+<body class="loading">
+<header class="topbar">
+  <div class="brand"><span class="logo fa">&#xf108;</span><span>SportDesk <b>Studio</b></span></div>
+  <div class="doc">
+    <button id="docName" class="doc-name" title="Seite wechseln">–</button>
+    <span id="dirty" class="dirty" hidden>nicht gesichert</span>
+  </div>
+  <div class="tools">
+    <button class="ib fa" id="undo" title="Rückgängig (⌘Z)">&#xf0e2;</button>
+    <button class="ib fa" id="redo" title="Wiederholen (⇧⌘Z)">&#xf01e;</button>
+    <span class="sep"></span>
+    <button class="ib fa" id="zoomOut" title="Verkleinern (−)">&#xf010;</button>
+    <button class="zoom" id="zoomVal" title="Einpassen">100 %</button>
+    <button class="ib fa" id="zoomIn" title="Vergrößern (+)">&#xf00e;</button>
+    <span class="sep"></span>
+    <button class="ib fa toggle" id="gridBtn" title="Raster (G)">&#xf00a;</button>
+    <button class="ib fa toggle" id="snapBtn" title="Am Raster ausrichten">&#xf076;</button>
+    <span class="sep"></span>
+    <button class="pill" id="playBtn" title="Animationen abspielen (Leertaste)"><span class="fa">&#xf04b;</span> Abspielen</button>
+    <button class="pill" id="shotBtn" title="Echtes Display zum Vergleich"><span class="fa">&#xf030;</span> Display</button>
+  </div>
+  <div class="right">
+    <div id="sync" class="sync" title="Abgleich mit dem Display"><span class="dot"></span><span class="txt">…</span></div>
+    <button class="primary" id="saveBtn" title="Sichern und aufs Display übertragen (⌘S)">Sichern</button>
+  </div>
+</header>
+
+<main class="work">
+  <aside class="left">
+    <nav class="tabs" id="leftTabs">
+      <button data-tab="widgets" class="on"><span class="fa">&#xf009;</span>Widgets</button>
+      <button data-tab="layers"><span class="fa">&#xf5fd;</span>Ebenen</button>
+      <button data-tab="pages"><span class="fa">&#xf24d;</span>Seiten</button>
+      <button data-tab="profiles"><span class="fa">&#xf2bb;</span>Profile</button>
+      <button data-tab="themes"><span class="fa">&#xf53f;</span>Themes</button>
+    </nav>
+    <section class="panel" data-panel="widgets">
+      <div class="search"><span class="fa">&#xf002;</span><input id="libSearch" placeholder="Widget suchen …"></div>
+      <div id="library" class="library"></div>
+    </section>
+    <section class="panel" data-panel="layers" hidden>
+      <div class="panel-head"><span>Ebenen</span><small>oben = vorne</small></div>
+      <div id="layers" class="layers"></div>
+    </section>
+    <section class="panel" data-panel="pages" hidden>
+      <div class="panel-head"><span>Seiten</span>
+        <span class="actions">
+          <button class="ib fa" id="importBtn" title="Importieren">&#xf093;</button>
+          <button class="ib fa" id="exportAllBtn" title="Alle exportieren">&#xf56e;</button>
+        </span>
+      </div>
+      <div class="newpage">
+        <button class="ghost" id="newBlank"><span class="fa">&#xf067;</span> Leere Seite</button>
+        <select id="newTemplate"><option value="">Aus Vorlage …</option></select>
+      </div>
+      <div id="pages" class="pages"></div>
+    </section>
+    <section class="panel" data-panel="profiles" hidden>
+      <div class="panel-head"><span>Profile</span></div>
+      <p class="hint">Welche Seite und welche Tabs das Display zeigt – je nachdem, ob und welcher PC verbunden ist.
+        Der genaueste Eintrag gilt (dieser PC &gt; Mac/Windows &gt; jeder PC &gt; eigenständig).</p>
+      <div id="profiles" class="profiles"></div>
+    </section>
+    <section class="panel" data-panel="themes" hidden>
+      <div class="panel-head"><span>Themes</span>
+        <span class="actions"><button class="ib fa" id="newTheme" title="Neues Theme">&#xf067;</button></span>
+      </div>
+      <p class="hint">Ein Theme färbt die Seite <i>und</i> die übrigen Tabs des Displays.</p>
+      <div id="themes" class="themes"></div>
+    </section>
+  </aside>
+
+  <section class="stage" id="stage">
+    <div class="stage-inner" id="stageInner">
+      <div class="device" id="device">
+        <div class="bezel">
+          <div class="screen" id="screen">
+            <canvas id="cv" width="480" height="272"></canvas>
+            <div class="sysbar top" id="sysTop" title="Kopfleiste des Displays (nicht Teil der Seite)"></div>
+            <div class="sysbar nav" id="sysNav" title="Tab-Leiste des Displays (nicht Teil der Seite)"></div>
+            <div class="grid" id="grid"></div>
+            <div class="overlay" id="overlay"></div>
+          </div>
+        </div>
+        <div class="device-meta"><span id="devMeta">480 × 272 · Guition 4,3″</span><span id="dataMeta"></span></div>
+      </div>
+      <div class="empty" id="emptyHint" hidden>
+        <div class="fa big">&#xf0c5;</div>
+        <p>Zieh ein Widget aus der Bibliothek auf das Display<br>oder tippe auf <b>+</b> neben einem Widget.</p>
+      </div>
+    </div>
+    <div class="shot" id="shotView" hidden>
+      <div class="shot-head"><span>Echtes Display</span><button class="ib fa" id="shotClose">&#xf00d;</button></div>
+      <img id="shotImg" alt="Screenshot des Displays">
+      <small id="shotMeta"></small>
+    </div>
+  </section>
+
+  <aside class="right" id="inspector">
+    <div class="insp-empty" id="inspEmpty">
+      <div class="fa big">&#xf245;</div>
+      <p>Wähle ein Widget auf dem Display.</p>
+      <div class="page-props" id="pageProps"></div>
+    </div>
+    <div id="inspBody" hidden></div>
+  </aside>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+<div class="popover" id="colorPop" hidden></div>
+<div class="modal" id="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+<input type="file" id="fileInput" accept=".json,.sdlayout,application/json" hidden>
+<div class="splash" id="splash"><div class="spin"></div><p id="splashTxt">Lade Vorschau …</p></div>
+
+<script src="preview.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+pyserial
+psutil
+Pillow
+nvidia-ml-py
+comtypes
+winrt-runtime
+winrt-Windows.Media.Control
+winrt-Windows.Storage.Streams
+winrt-Windows.Foundation
+winrt-Windows.UI.Notifications
+winrt-Windows.UI.Notifications.Management
+winrt-Windows.ApplicationModel
+winrt-Windows.Foundation.Collections
+pycaw
