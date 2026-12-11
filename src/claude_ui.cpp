@@ -281,7 +281,7 @@ void clui_create(lv_obj_t *parent) {
     lv_obj_set_style_anim_duration(limBar[i], 800, LV_PART_MAIN);
   }
   limAge = label(lc, F14, COL_DIM, "");
-  lv_obj_set_width(limAge, CW - 20);
+  lv_obj_set_size(limAge, CW - 20, 18);   // eine Zeile, sonst ragt der Text aus der Karte
   lv_label_set_long_mode(limAge, LV_LABEL_LONG_MODE_DOTS);
   lv_obj_set_pos(limAge, 10, 78);
   lv_obj_add_flag(limAge, LV_OBJ_FLAG_HIDDEN);
@@ -330,7 +330,7 @@ static void updateLimits() {
   // Werte stammen aus der letzten Antwort von Claude Code im Terminal: Alter dazuschreiben
   int32_t age = cl.rlAge + since;
   if (ok && (cl.h5.have || cl.d7.have) && age >= 300) {
-    lv_label_set_text(limAge, tr("Stand vor " + duration(age) + " (Claude im Terminal)").c_str());
+    lv_label_set_text(limAge, tr("Stand vor " + duration(age)).c_str());
     lv_obj_remove_flag(limAge, LV_OBJ_FLAG_HIDDEN);
   } else {
     lv_obj_add_flag(limAge, LV_OBJ_FLAG_HIDDEN);

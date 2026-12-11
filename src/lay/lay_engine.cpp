@@ -720,10 +720,19 @@ static void updateW(W &w) {
           lv_chart_set_next_value(w.chart, w.ser, (int32_t)(v->num * 10));
         }
       }
+      // Abo-Limit, dessen Fenster vorbei ist: alter Wert gilt nicht mehr, der neue kommt mit der naechsten
+      // Antwort von Claude Code im Terminal
+      bool isLimit = t == "claude.h5" || t == "claude.d7";
+      if (isLimit && v->num2 > 0 && H.now && (double)H.now() >= v->num2) {
+        setFrac(w, 0);
+        setText(w, w.val, "–");
+        if (w.sub) setText(w, w.sub, "zurückgesetzt");
+        break;
+      }
       setFrac(w, v->num);
       setText(w, w.val, v->text);
       std::string sub = v->text2;
-      if ((t == "claude.h5" || t == "claude.d7") && v->num2 > 0) {
+      if (isLimit && v->num2 > 0) {
         std::string u = untilText((int64_t)v->num2);
         if (!u.empty()) sub = "Reset in " + u;
       }

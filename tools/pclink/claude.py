@@ -263,6 +263,11 @@ class Claude:
             out[dst] = [round(max(0.0, min(100.0, pct)), 1), int(reset - now) // 60 * 60 if reset else -1]
         if "h5" not in out and "d7" not in out:
             out["st"] = "nosub"
+        else:
+            # Claude Code laesst ein Fenster weg, sobald sein Reset vorbei ist (Doku Statuszeile): dann ist es
+            # zurueckgesetzt, der neue Stand kommt mit der naechsten Antwort - nicht einfach verschwinden lassen
+            for dst in ("h5", "d7"):
+                out.setdefault(dst, [0, 0])
         return out
 
     def take_notifications(self):
