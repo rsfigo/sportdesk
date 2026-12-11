@@ -231,16 +231,35 @@ class Claude:
         self.statusline_seen = True
         rl = ev.get("rate_limits")
         if isinstance(rl, dict) and rl:
-            self.limits = {"rl": rl, "at": time.time()}
-            self.version += 1
-            try:
-                os.makedirs(os.path.dirname(LIMITS_FILE), exist_ok=True)
-                with open(LIMITS_FILE, "w", encoding="utf-8") as f:
-                    json.dump(self.limits, f)
-            except OSError:
-                pass
+            self.set_limits(rl)
         elif self.limits is None:
             self.version += 1
+
+    def set_limits(self, rl):
+        """Abo-Limits uebernehmen (Statuszeile oder eigene Abfrage) und fuer Neustarts merken."""
+        self.limits = {"rl": rl, "at": time.time()}
+        self.version += 1
+        try:
+            os.makedirs(os.path.dirname(LIMITS_FILE), exist_ok=True)
+            with open(LIMITS_FILE, "w", encoding="utf-8") as f:
+                json.dump(self.limits, f)
+        except OSError:
+            pass
+
+    def limits_age(self):
+        return time.time() - self.limits["at"] if self.limits else None
+
+    def limits_expired(self):
+        """Ein gemeldetes Fenster ist inzwischen zurueckgesetzt -> neuer Stand sinnvoll."""
+        now = time.time()
+        for w in ((self.limits or {}).get("rl") or {}).values():
+            if isinstance(w, dict) and 0 < float(w.get("resets_at") or 0) <= now:
+                return True
+        return False
+
+    def last_activity(self):
+        """Zeit der letzten Claude-Anfrage laut Protokollen (Terminal, Desktop-App, ...) oder 0."""
+        return max((x[0] for x in self.usage), default=0)
 
     def _limits_msg(self):
         """-> {"st": "ok"|"none"|"nosub", "h5": [Prozent, Sekunden bis Reset], "d7": [...], "age": s}"""

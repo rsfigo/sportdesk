@@ -27,6 +27,7 @@ from link import Link          # noqa: E402
 from media import Media        # noqa: E402
 from system import System      # noqa: E402
 from claude import Claude      # noqa: E402
+import claude_limits_fetch     # noqa: E402
 from shortcuts import Shortcuts, ShortcutError  # noqa: E402
 from shortcuts_web import ShortcutApp, URL as SHORTCUT_URL  # noqa: E402
 from textutil import display_text, rgb565_chunks  # noqa: E402
@@ -54,6 +55,10 @@ SYS_INTERVAL_S = 2.0
 HEARTBEAT_S = 2.0
 NOTIFY_POLL_S = 1.0
 CLAUDE_TICK_S = 1.0            # auf Aenderungen pruefen
+LIMITS_REFRESH_S = 10 * 60      # Abo-Limits: hoechstens alle 10 min selbst abfragen ...
+LIMITS_ACTIVE_S = 15 * 60       # ... und nur, wenn Claude in den letzten 15 min genutzt wurde
+LIMITS_MAX_AGE_S = 3 * 3600     # sonst spaetestens alle 3 h (Nutzung im Browser/Handy sieht pclink nicht)
+LIMITS_RETRY_S = 30 * 60        # nach einem Fehlschlag
 CLAUDE_RESEND_S = 10.0         # sonst spaetestens alle 10 s (Alter, Verbrauch)
 PERM_WAIT_MAX_S = 120          # Genehmigung: laengste erlaubte Wartezeit aufs Display
 
@@ -333,6 +338,40 @@ class App:
                     log.exception("Claude")
             await asyncio.sleep(CLAUDE_TICK_S)
 
+    async def limits_task(self):
+        """Abo-Limits aktuell halten, auch ohne Claude im Terminal (claude_limits_fetch).
+
+        Abfrage nur, wenn der Stand aelter als LIMITS_REFRESH_S ist und Claude in den letzten
+        LIMITS_ACTIVE_S genutzt wurde (sonst aendert sich nichts), oder wenn ein Fenster abgelaufen ist
+        und Claude seither genutzt wurde. Nach einem Fehlschlag LIMITS_RETRY_S Pause."""
+        await asyncio.sleep(20)
+        next_try = 0.0
+        while True:
+            try:
+                now = time.time()
+                age = self.claude.limits_age()
+                active = self.claude.last_activity()
+                stale = age is None or age >= LIMITS_REFRESH_S
+                used_since = age is None or active > now - age
+                want = (stale and (active > now - LIMITS_ACTIVE_S or (age is not None and age > LIMITS_MAX_AGE_S))
+                        or (self.claude.limits_expired() and used_since))
+                if want and now >= next_try and claude_limits_fetch.enabled():
+                    rl = await self.loop.run_in_executor(None, claude_limits_fetch.fetch)
+                    if rl:
+                        self.claude.set_limits(rl)
+                        log.info("Limits selbst abgefragt: %s", ", ".join(
+                            "%s %s %%" % (k, v["used_percentage"]) for k, v in rl.items()))
+                        if self.link.connected:
+                            msg = self.claude.snapshot()
+                            self.link.send(msg)
+                            self.claude_sent = msg
+                        next_try = 0.0
+                    else:
+                        next_try = time.time() + LIMITS_RETRY_S
+            except Exception:
+                log.exception("Limits")
+            await asyncio.sleep(60)
+
     async def _hook_client(self, reader, writer):
         """Eine Zeile JSON von claude_hook.py (Claude-Code-Hook) entgegennehmen."""
         try:
@@ -445,7 +484,8 @@ class App:
         log.info("SportDesk Link laeuft")
         await ShortcutApp(self.shortcuts, self.send_shortcuts, self.pc_name,
                           extra=EditorWeb(self.editor, self.dsync, self)).start()
-        tasks = [hb, self.media_task(), self.sys_task(), self.claude_task(), self.shortcuts_task(), self.dsync.task()]
+        tasks = [hb, self.media_task(), self.sys_task(), self.claude_task(), self.shortcuts_task(), self.dsync.task(),
+                 self.limits_task()]
         if Notifications is not None:
             tasks.append(self.notify_task())
         await asyncio.gather(*tasks)

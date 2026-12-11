@@ -102,7 +102,7 @@ start_win.cmd
 python3 tools/pclink/claude_setup.py
 ```
 
-Das richtet die Hooks ein. Die Abo-Limits kommen nur, wenn Claude Code im Terminal läuft (`--statusline`). Freigaben direkt am Display schaltest du bewusst selbst ein (`--approvals`); `--remove` entfernt alles wieder.
+Das richtet die Hooks ein. Die Abo-Limits (5 h, Woche) holt pclink selbst: Ist der Stand älter als 10 Minuten und wurde Claude gerade benutzt, stellt es eine winzige Anfrage über die offizielle `claude`-Kommandozeile (kleinstes Modell, ohne Werkzeuge, zählt minimal aufs Limit). Abschalten: Datei `~/.sportdesk/limits_off` anlegen. Freigaben direkt am Display schaltest du bewusst selbst ein (`--approvals`); `--remove` entfernt alles wieder.
 
 ## Aufbau
 
